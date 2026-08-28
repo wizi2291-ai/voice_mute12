@@ -1,3 +1,4 @@
+
 require('dotenv').config();
 
 const {
@@ -28,7 +29,7 @@ const MOD_ROLE_ID = process.env.MOD_ROLE_ID;
 
 
 // =====================================================
-// ПРОВЕРКА .ENV
+// ПРОВЕРКА ENV
 // =====================================================
 
 if (!TOKEN) {
@@ -73,10 +74,20 @@ const client = new Client({
 
 
 // =====================================================
-// СОХРАНЯЕМ ID СООБЩЕНИЙ ПАНЕЛИ
+// СОХРАНЯЕМ СООБЩЕНИЯ ПАНЕЛИ
 // =====================================================
 
-let panelMessageIds = [];
+// Здесь хранятся сообщения панели.
+// После перезапуска бот дополнительно найдёт их в Discord.
+let panelMessages = [];
+
+
+// =====================================================
+// ЗАЩИТА ОТ ОДНОВРЕМЕННОГО ОБНОВЛЕНИЯ
+// =====================================================
+
+let panelUpdating = false;
+let panelUpdateAgain = false;
 
 
 // =====================================================
@@ -134,15 +145,19 @@ async function registerCommands() {
 
 async function getVoiceChannel() {
 
-    const guild = await client.guilds.fetch(GUILD_ID);
+    const guild =
+        await client.guilds.fetch(
+            GUILD_ID
+        );
 
     if (!guild) {
         throw new Error('Сервер не найден');
     }
 
-    const channel = await guild.channels.fetch(
-        VOICE_CHANNEL_ID
-    );
+    const channel =
+        await guild.channels.fetch(
+            VOICE_CHANNEL_ID
+        );
 
     if (!channel) {
         throw new Error(
@@ -169,11 +184,15 @@ async function getVoiceChannel() {
 
 async function getPanelChannel() {
 
-    const guild = await client.guilds.fetch(GUILD_ID);
+    const guild =
+        await client.guilds.fetch(
+            GUILD_ID
+        );
 
-    const channel = await guild.channels.fetch(
-        PANEL_CHANNEL_ID
-    );
+    const channel =
+        await guild.channels.fetch(
+            PANEL_CHANNEL_ID
+        );
 
     if (!channel) {
         throw new Error(
@@ -181,7 +200,9 @@ async function getPanelChannel() {
         );
     }
 
-    if (channel.type !== ChannelType.GuildText) {
+    if (
+        channel.type !== ChannelType.GuildText
+    ) {
         throw new Error(
             'PANEL_CHANNEL_ID должен быть обычным текстовым каналом'
         );
@@ -218,23 +239,33 @@ function hasModeratorPermission(member) {
 
 
 // =====================================================
-// ПРОВЕРКА: МОЖЕТ ЛИ БОТ МУТИТЬ УЧАСТНИКА
+// ПРОВЕРКА: МОЖЕТ ЛИ БОТ МУТИТЬ
 // =====================================================
 
-function canBotMute(botMember, targetMember) {
+function canBotMute(
+    botMember,
+    targetMember
+) {
 
-    if (!botMember || !targetMember) {
+    if (
+        !botMember ||
+        !targetMember
+    ) {
         return false;
     }
 
     // Нельзя модерировать самого бота
-    if (targetMember.id === botMember.id) {
+    if (
+        targetMember.id ===
+        botMember.id
+    ) {
         return false;
     }
 
     // Нельзя модерировать владельца сервера
     if (
-        targetMember.guild.ownerId === targetMember.id
+        targetMember.guild.ownerId ===
+        targetMember.id
     ) {
         return false;
     }
@@ -257,12 +288,17 @@ function canBotMute(botMember, targetMember) {
 
 function createPanelEmbed(
     voiceChannel,
-    members
+    pageMembers,
+    totalMembers,
+    currentPage,
+    totalPages
 ) {
 
     let description = '';
 
-    if (members.length === 0) {
+    if (
+        totalMembers === 0
+    ) {
 
         description =
             'В голосовом канале сейчас никого нет.';
@@ -271,9 +307,13 @@ function createPanelEmbed(
 
         description =
             `**Канал:** ${voiceChannel.name}\n` +
-            `**Участников:** ${members.length}\n\n`;
+            `**Участников:** ${totalMembers}\n` +
+            `**Страница:** ${currentPage}/${totalPages}\n\n`;
 
-        for (const member of members) {
+        for (
+            const member
+            of pageMembers
+        ) {
 
             const muted =
                 member.voice.serverMute === true;
@@ -297,10 +337,15 @@ function createPanelEmbed(
     }
 
     return new EmbedBuilder()
-        .setTitle('🎙️ Управление голосовым каналом')
-        .setDescription(description)
+        .setTitle(
+            '🎙️ Управление голосовым каналом'
+        )
+        .setDescription(
+            description
+        )
         .setFooter({
-            text: 'Нажимайте кнопки ниже для управления микрофонами'
+            text:
+                'Нажимайте кнопки ниже для управления микрофонами',
         })
         .setTimestamp();
 }
@@ -326,32 +371,53 @@ function createButtons(
             .addComponents(
 
                 new ButtonBuilder()
-                    .setCustomId('voice_mute_all')
-                    .setLabel('Замутить всех')
+                    .setCustomId(
+                        'voice_mute_all'
+                    )
+                    .setLabel(
+                        'Замутить всех'
+                    )
                     .setEmoji('🔇')
-                    .setStyle(ButtonStyle.Danger),
+                    .setStyle(
+                        ButtonStyle.Danger
+                    ),
 
                 new ButtonBuilder()
-                    .setCustomId('voice_unmute_all')
-                    .setLabel('Размутить всех')
+                    .setCustomId(
+                        'voice_unmute_all'
+                    )
+                    .setLabel(
+                        'Размутить всех'
+                    )
                     .setEmoji('🔊')
-                    .setStyle(ButtonStyle.Success),
+                    .setStyle(
+                        ButtonStyle.Success
+                    ),
 
                 new ButtonBuilder()
-                    .setCustomId('voice_refresh')
-                    .setLabel('Обновить')
+                    .setCustomId(
+                        'voice_refresh'
+                    )
+                    .setLabel(
+                        'Обновить'
+                    )
                     .setEmoji('🔄')
-                    .setStyle(ButtonStyle.Primary)
+                    .setStyle(
+                        ButtonStyle.Primary
+                    )
             );
 
-    rows.push(controlRow);
+    rows.push(
+        controlRow
+    );
 
 
     // -------------------------------------------------
     // КНОПКИ УЧАСТНИКОВ
     // -------------------------------------------------
 
-    const start = page * 20;
+    const start =
+        page * 20;
 
     const pageMembers =
         members.slice(
@@ -369,16 +435,22 @@ function createButtons(
         const row =
             new ActionRowBuilder();
 
+
         const group =
             pageMembers.slice(
                 i,
                 i + 5
             );
 
-        for (const member of group) {
+
+        for (
+            const member
+            of group
+        ) {
 
             const muted =
                 member.voice.serverMute === true;
+
 
             const button =
                 new ButtonBuilder()
@@ -396,55 +468,129 @@ function createButtons(
                             : ButtonStyle.Secondary
                     );
 
-            row.addComponents(button);
+
+            row.addComponents(
+                button
+            );
         }
 
-        rows.push(row);
+
+        rows.push(
+            row
+        );
     }
+
 
     return rows;
 }
 
 
 // =====================================================
-// УДАЛЕНИЕ СТАРОЙ ПАНЕЛИ
+// ПОИСК СУЩЕСТВУЮЩИХ ПАНЕЛЕЙ
 // =====================================================
 
-async function deleteOldPanels(channel) {
+async function getExistingPanelMessages(
+    channel
+) {
 
     try {
 
-        if (panelMessageIds.length > 0) {
+        // -------------------------------------------------
+        // Если уже нашли сообщения ранее
+        // -------------------------------------------------
+
+        if (
+            panelMessages.length > 0
+        ) {
+
+            const result = [];
+
 
             for (
-                const messageId of panelMessageIds
+                const message
+                of panelMessages
             ) {
 
                 try {
 
-                    const message =
+                    const freshMessage =
                         await channel.messages.fetch(
-                            messageId
+                            message.id
                         );
 
-                    if (message) {
-                        await message.delete();
+
+                    if (
+                        freshMessage &&
+                        freshMessage.author.id ===
+                            client.user.id
+                    ) {
+
+                        result.push(
+                            freshMessage
+                        );
                     }
 
                 } catch (error) {
-                    // Сообщение уже удалено
+
+                    // Сообщение удалено
                 }
             }
+
+
+            panelMessages =
+                result;
+
+
+            return result;
         }
 
-        panelMessageIds = [];
+
+        // -------------------------------------------------
+        // После перезапуска бота
+        // ищем старые панели
+        // -------------------------------------------------
+
+        const messages =
+            await channel.messages.fetch({
+                limit: 100,
+            });
+
+
+        const botMessages =
+            messages.filter(
+                message =>
+                    message.author.id ===
+                        client.user.id &&
+                    message.embeds.length > 0 &&
+                    message.embeds[0].title ===
+                        '🎙️ Управление голосовым каналом'
+            );
+
+
+        panelMessages =
+            [...botMessages.values()]
+                .sort(
+                    (a, b) =>
+                        a.createdTimestamp -
+                        b.createdTimestamp
+                );
+
+
+        console.log(
+            `🔎 Найдено панелей: ${panelMessages.length}`
+        );
+
+
+        return panelMessages;
 
     } catch (error) {
 
         console.error(
-            'Ошибка удаления старых панелей:',
+            '❌ Ошибка поиска панели:',
             error
         );
+
+        return [];
     }
 }
 
@@ -455,16 +601,32 @@ async function deleteOldPanels(channel) {
 
 async function updatePanel() {
 
+    // Если обновление уже выполняется
+    if (panelUpdating) {
+
+        panelUpdateAgain = true;
+
+        return;
+    }
+
+
+    panelUpdating = true;
+
+
     try {
 
         const voiceChannel =
             await getVoiceChannel();
 
+
         const panelChannel =
             await getPanelChannel();
 
 
-        // Получаем участников войса
+        // -------------------------------------------------
+        // ПОЛУЧАЕМ УЧАСТНИКОВ
+        // -------------------------------------------------
+
         const members =
             [...voiceChannel.members.values()]
                 .sort(
@@ -481,101 +643,147 @@ async function updatePanel() {
         );
 
 
-        // Удаляем старые сообщения
-        await deleteOldPanels(
-            panelChannel
-        );
+        // -------------------------------------------------
+        // ПОЛУЧАЕМ СТАРЫЕ СООБЩЕНИЯ
+        // -------------------------------------------------
+
+        let existingMessages =
+            await getExistingPanelMessages(
+                panelChannel
+            );
 
 
         // -------------------------------------------------
         // ЕСЛИ НИКОГО НЕТ
         // -------------------------------------------------
 
-        if (members.length === 0) {
+        if (
+            members.length === 0
+        ) {
 
             const embed =
                 createPanelEmbed(
                     voiceChannel,
-                    members
+                    [],
+                    0,
+                    1,
+                    1
                 );
 
-            const message =
-                await panelChannel.send({
+
+            const components =
+                createButtons(
+                    [],
+                    0
+                );
+
+
+            // Если панель существует —
+            // редактируем
+            if (
+                existingMessages.length > 0
+            ) {
+
+                const message =
+                    existingMessages[0];
+
+
+                await message.edit({
                     embeds: [embed],
-                    components: [
-                        new ActionRowBuilder()
-                            .addComponents(
-
-                                new ButtonBuilder()
-                                    .setCustomId(
-                                        'voice_mute_all'
-                                    )
-                                    .setLabel(
-                                        'Замутить всех'
-                                    )
-                                    .setEmoji('🔇')
-                                    .setStyle(
-                                        ButtonStyle.Danger
-                                    ),
-
-                                new ButtonBuilder()
-                                    .setCustomId(
-                                        'voice_unmute_all'
-                                    )
-                                    .setLabel(
-                                        'Размутить всех'
-                                    )
-                                    .setEmoji('🔊')
-                                    .setStyle(
-                                        ButtonStyle.Success
-                                    ),
-
-                                new ButtonBuilder()
-                                    .setCustomId(
-                                        'voice_refresh'
-                                    )
-                                    .setLabel(
-                                        'Обновить'
-                                    )
-                                    .setEmoji('🔄')
-                                    .setStyle(
-                                        ButtonStyle.Primary
-                                    )
-                            )
-                    ],
+                    components: components,
                 });
 
-            panelMessageIds.push(
-                message.id
-            );
+
+                // Удаляем только лишние панели
+                for (
+                    let i = 1;
+                    i < existingMessages.length;
+                    i++
+                ) {
+
+                    try {
+
+                        await existingMessages[i].delete();
+
+                    } catch (error) {
+                        // Игнорируем
+                    }
+                }
+
+
+                panelMessages = [
+                    message,
+                ];
+
+
+                console.log(
+                    '✏️ Панель отредактирована: участников нет'
+                );
+
+
+            } else {
+
+                // Если панели ещё нет —
+                // создаём один раз
+                const message =
+                    await panelChannel.send({
+                        embeds: [embed],
+                        components: components,
+                    });
+
+
+                panelMessages = [
+                    message,
+                ];
+
+
+                console.log(
+                    '➕ Панель создана: участников нет'
+                );
+            }
+
 
             return;
         }
 
 
         // -------------------------------------------------
-        // РАЗБИВАЕМ УЧАСТНИКОВ ПО 20
+        // КОЛИЧЕСТВО СТРАНИЦ
         // -------------------------------------------------
 
-        const pages =
+        const totalPages =
             Math.ceil(
                 members.length / 20
             );
 
 
+        // -------------------------------------------------
+        // ОБНОВЛЯЕМ СТРАНИЦЫ
+        // -------------------------------------------------
+
+        const updatedMessages = [];
+
+
         for (
             let page = 0;
-            page < pages;
+            page < totalPages;
             page++
         ) {
+
+            const pageMembers =
+                members.slice(
+                    page * 20,
+                    page * 20 + 20
+                );
+
 
             const embed =
                 createPanelEmbed(
                     voiceChannel,
-                    members.slice(
-                        page * 20,
-                        page * 20 + 20
-                    )
+                    pageMembers,
+                    members.length,
+                    page + 1,
+                    totalPages
                 );
 
 
@@ -586,21 +794,122 @@ async function updatePanel() {
                 );
 
 
-            const message =
-                await panelChannel.send({
-                    embeds: [embed],
-                    components,
-                });
+            let message =
+                existingMessages[page];
 
 
-            panelMessageIds.push(
-                message.id
+            // -------------------------------------------------
+            // СУЩЕСТВУЮЩЕЕ СООБЩЕНИЕ
+            // -------------------------------------------------
+
+            if (message) {
+
+                try {
+
+                    await message.edit({
+                        embeds: [embed],
+                        components: components,
+                    });
+
+
+                    console.log(
+                        `✏️ Страница ${page + 1}/${totalPages} отредактирована`
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        `❌ Не удалось отредактировать страницу ${page + 1}:`,
+                        error
+                    );
+
+
+                    // Если сообщение исчезло —
+                    // создаём новое
+                    message =
+                        await panelChannel.send({
+                            embeds: [embed],
+                            components: components,
+                        });
+
+
+                    console.log(
+                        `➕ Страница ${page + 1} создана заново`
+                    );
+                }
+
+            }
+
+            // -------------------------------------------------
+            // НОВОЕ СООБЩЕНИЕ
+            // -------------------------------------------------
+
+            else {
+
+                message =
+                    await panelChannel.send({
+                        embeds: [embed],
+                        components: components,
+                    });
+
+
+                console.log(
+                    `➕ Создана новая страница ${page + 1}/${totalPages}`
+                );
+            }
+
+
+            updatedMessages.push(
+                message
             );
         }
 
 
+        // -------------------------------------------------
+        // УДАЛЯЕМ ЛИШНИЕ СТРАНИЦЫ
+        // -------------------------------------------------
+
+        if (
+            existingMessages.length >
+            totalPages
+        ) {
+
+            for (
+                let i = totalPages;
+                i < existingMessages.length;
+                i++
+            ) {
+
+                try {
+
+                    await existingMessages[i].delete();
+
+
+                    console.log(
+                        `🗑️ Удалена лишняя страница ${i + 1}`
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        'Ошибка удаления лишней страницы:',
+                        error
+                    );
+                }
+            }
+        }
+
+
+        // -------------------------------------------------
+        // СОХРАНЯЕМ АКТУАЛЬНЫЕ СООБЩЕНИЯ
+        // -------------------------------------------------
+
+        panelMessages =
+            updatedMessages;
+
+
         console.log(
-            '✅ Панель обновлена'
+            '✅ Панель обновлена через EDIT'
         );
 
     } catch (error) {
@@ -609,6 +918,25 @@ async function updatePanel() {
             '❌ Ошибка обновления панели:',
             error
         );
+
+    } finally {
+
+        panelUpdating = false;
+
+
+        // Если во время обновления
+        // пришло ещё одно событие
+        if (panelUpdateAgain) {
+
+            panelUpdateAgain = false;
+
+            setTimeout(
+                () => {
+                    updatePanel();
+                },
+                100
+            );
+        }
     }
 }
 
@@ -624,6 +952,7 @@ async function toggleUserMute(
 
     const voiceChannel =
         await getVoiceChannel();
+
 
     const member =
         voiceChannel.members.get(
@@ -643,6 +972,7 @@ async function toggleUserMute(
 
     const guild =
         interaction.guild;
+
 
     const botMember =
         guild.members.me;
@@ -694,7 +1024,9 @@ async function toggleUserMute(
         );
 
 
-        if (!interaction.replied) {
+        if (
+            !interaction.replied
+        ) {
 
             await interaction.reply({
                 content:
@@ -718,8 +1050,10 @@ async function muteAll(
     const voiceChannel =
         await getVoiceChannel();
 
+
     const guild =
         interaction.guild;
+
 
     const botMember =
         guild.members.me;
@@ -742,6 +1076,7 @@ async function muteAll(
         ) {
 
             failed++;
+
             continue;
         }
 
@@ -752,6 +1087,7 @@ async function muteAll(
                 true,
                 `Замутить всех — ${interaction.user.tag}`
             );
+
 
             success++;
 
@@ -786,8 +1122,10 @@ async function unmuteAll(
     const voiceChannel =
         await getVoiceChannel();
 
+
     const guild =
         interaction.guild;
+
 
     const botMember =
         guild.members.me;
@@ -810,6 +1148,7 @@ async function unmuteAll(
         ) {
 
             failed++;
+
             continue;
         }
 
@@ -820,6 +1159,7 @@ async function unmuteAll(
                 false,
                 `Размутить всех — ${interaction.user.tag}`
             );
+
 
             success++;
 
@@ -853,9 +1193,9 @@ client.on(
 
         try {
 
-            // ---------------------------------------------
+            // =============================================
             // SLASH COMMAND
-            // ---------------------------------------------
+            // =============================================
 
             if (
                 interaction.isChatInputCommand()
@@ -894,13 +1234,14 @@ client.on(
                     });
                 }
 
+
                 return;
             }
 
 
-            // ---------------------------------------------
+            // =============================================
             // КНОПКИ
-            // ---------------------------------------------
+            // =============================================
 
             if (
                 !interaction.isButton()
@@ -909,7 +1250,10 @@ client.on(
             }
 
 
-            // Проверяем права
+            // =============================================
+            // ПРОВЕРКА ПРАВ
+            // =============================================
+
             if (
                 !hasModeratorPermission(
                     interaction.member
@@ -924,9 +1268,9 @@ client.on(
             }
 
 
-            // ---------------------------------------------
+            // =============================================
             // МУТ ВСЕХ
-            // ---------------------------------------------
+            // =============================================
 
             if (
                 interaction.customId ===
@@ -941,9 +1285,9 @@ client.on(
             }
 
 
-            // ---------------------------------------------
+            // =============================================
             // РАЗМУТИТЬ ВСЕХ
-            // ---------------------------------------------
+            // =============================================
 
             if (
                 interaction.customId ===
@@ -958,9 +1302,9 @@ client.on(
             }
 
 
-            // ---------------------------------------------
+            // =============================================
             // ОБНОВИТЬ
-            // ---------------------------------------------
+            // =============================================
 
             if (
                 interaction.customId ===
@@ -980,13 +1324,14 @@ client.on(
                         '🔄 Панель обновлена.',
                 });
 
+
                 return;
             }
 
 
-            // ---------------------------------------------
-            // КНОПКА КОНКРЕТНОГО ПОЛЬЗОВАТЕЛЯ
-            // ---------------------------------------------
+            // =============================================
+            // КНОПКА ПОЛЬЗОВАТЕЛЯ
+            // =============================================
 
             if (
                 interaction.customId.startsWith(
@@ -1005,6 +1350,7 @@ client.on(
                     interaction,
                     userId
                 );
+
 
                 return;
             }
@@ -1036,7 +1382,6 @@ client.on(
                             '❌ Произошла ошибка при выполнении действия.',
                         ephemeral: true,
                     });
-
                 }
 
             } catch (replyError) {
@@ -1060,9 +1405,11 @@ let updateTimeout = null;
 
 client.on(
     'voiceStateUpdate',
-    async (oldState, newState) => {
+    async (
+        oldState,
+        newState
+    ) => {
 
-        // Нас интересует только нужный голосовой канал
         const oldChannelId =
             oldState.channelId;
 
@@ -1070,16 +1417,22 @@ client.on(
             newState.channelId;
 
 
+        // Нас интересует только нужный голосовой канал
         if (
-            oldChannelId !== VOICE_CHANNEL_ID &&
-            newChannelId !== VOICE_CHANNEL_ID
+            oldChannelId !==
+                VOICE_CHANNEL_ID &&
+            newChannelId !==
+                VOICE_CHANNEL_ID
         ) {
+
             return;
         }
 
 
-        // Небольшая задержка,
-        // чтобы Discord успел обновить состояние
+        // -------------------------------------------------
+        // ЗАДЕРЖКА
+        // -------------------------------------------------
+
         clearTimeout(
             updateTimeout
         );
@@ -1088,7 +1441,9 @@ client.on(
         updateTimeout =
             setTimeout(
                 () => {
+
                     updatePanel();
+
                 },
                 700
             );
@@ -1105,30 +1460,39 @@ client.once(
     async () => {
 
         console.log('');
+
         console.log(
             '======================================'
         );
+
         console.log(
             `🤖 Бот запущен: ${client.user.tag}`
         );
+
         console.log(
             `🆔 ID бота: ${client.user.id}`
         );
+
         console.log(
             `🏠 Сервер: ${GUILD_ID}`
         );
+
         console.log(
             `🎙️ Voice: ${VOICE_CHANNEL_ID}`
         );
+
         console.log(
             `💬 Panel: ${PANEL_CHANNEL_ID}`
         );
+
         console.log(
             `👮 Moderator Role: ${MOD_ROLE_ID}`
         );
+
         console.log(
             '======================================'
         );
+
         console.log('');
 
 
@@ -1136,14 +1500,14 @@ client.once(
         await registerCommands();
 
 
-        // Создаём панель
+        // Загружаем / создаём панель
         await updatePanel();
     }
 );
 
 
 // =====================================================
-// ОШИБКИ
+// ОШИБКИ DISCORD
 // =====================================================
 
 client.on(
