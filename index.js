@@ -1679,7 +1679,7 @@ async function playRoundStarted(
         await interaction.editReply({
 
             content:
-                '🎙️ Бот заходит в войс и объявляет: **«Раунд начался!»**',
+                '🎙️ Бот заходит в войс и объявляет: **«Мут словили!»**',
 
         });
 
@@ -1773,7 +1773,7 @@ async function playRoundStarted(
             () => {
 
                 console.log(
-                    '🔊 Раунд начался! MP3 воспроизводится.'
+                    '🔊 Мут словили! MP3 воспроизводится.'
                 );
 
             }
