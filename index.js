@@ -3,6 +3,7 @@ require('dotenv').config();
 
 const path = require('path');
 const fs = require('fs');
+const http = require('http');
 
 const {
     Client,
@@ -42,6 +43,106 @@ const MOD_ROLE_ID = process.env.MOD_ROLE_ID;
 
 
 // =====================================================
+// HTTP SERVER ДЛЯ RENDER
+// =====================================================
+
+const PORT = Number(process.env.PORT) || 10000;
+
+const server = http.createServer((req, res) => {
+
+    // ---------------------------------------------
+    // HEALTH CHECK
+    // ---------------------------------------------
+
+    if (req.url === '/health') {
+
+        res.writeHead(200, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-cache',
+        });
+
+        res.end(JSON.stringify({
+
+            status: 'ok',
+
+            bot: client.user
+                ? 'online'
+                : 'starting',
+
+            botId: client.user
+                ? client.user.id
+                : null,
+
+            guildId: GUILD_ID,
+
+            uptime: Math.floor(
+                process.uptime()
+            ),
+
+            timestamp:
+                new Date().toISOString(),
+
+        }));
+
+        return;
+    }
+
+
+    // ---------------------------------------------
+    // ROOT
+    // ---------------------------------------------
+
+    if (req.url === '/') {
+
+        res.writeHead(200, {
+            'Content-Type':
+                'text/plain; charset=utf-8',
+        });
+
+        res.end(
+            'Discord bot is running.'
+        );
+
+        return;
+    }
+
+
+    // ---------------------------------------------
+    // 404
+    // ---------------------------------------------
+
+    res.writeHead(404, {
+        'Content-Type':
+            'text/plain; charset=utf-8',
+    });
+
+    res.end('Not found');
+
+});
+
+
+// =====================================================
+// ЗАПУСК HTTP SERVER
+// =====================================================
+
+server.listen(
+    PORT,
+    '0.0.0.0',
+    () => {
+
+        console.log(
+            `🌐 HTTP server запущен на порту ${PORT}`
+        );
+
+        console.log(
+            `❤️ Health: /health`
+        );
+
+    }
+);
+
+
+// =====================================================
 // АУДИОФАЙЛ
 // =====================================================
 
@@ -57,28 +158,53 @@ const ROUND_AUDIO_FILE = path.join(
 // =====================================================
 
 if (!TOKEN) {
-    console.error('❌ В .env не указан TOKEN');
+
+    console.error(
+        '❌ В .env не указан TOKEN'
+    );
+
     process.exit(1);
+
 }
 
 if (!GUILD_ID) {
-    console.error('❌ В .env не указан GUILD_ID');
+
+    console.error(
+        '❌ В .env не указан GUILD_ID'
+    );
+
     process.exit(1);
+
 }
 
 if (!VOICE_CHANNEL_ID) {
-    console.error('❌ В .env не указан VOICE_CHANNEL_ID');
+
+    console.error(
+        '❌ В .env не указан VOICE_CHANNEL_ID'
+    );
+
     process.exit(1);
+
 }
 
 if (!PANEL_CHANNEL_ID) {
-    console.error('❌ В .env не указан PANEL_CHANNEL_ID');
+
+    console.error(
+        '❌ В .env не указан PANEL_CHANNEL_ID'
+    );
+
     process.exit(1);
+
 }
 
 if (!MOD_ROLE_ID) {
-    console.error('❌ В .env не указан MOD_ROLE_ID');
+
+    console.error(
+        '❌ В .env не указан MOD_ROLE_ID'
+    );
+
     process.exit(1);
+
 }
 
 
@@ -89,12 +215,19 @@ if (!MOD_ROLE_ID) {
 if (!fs.existsSync(ROUND_AUDIO_FILE)) {
 
     console.warn('');
-    console.warn('⚠️ Не найден аудиофайл:');
-    console.warn(ROUND_AUDIO_FILE);
-    console.warn('');
+
+    console.warn(
+        '⚠️ Не найден аудиофайл:'
+    );
+
+    console.warn(
+        ROUND_AUDIO_FILE
+    );
+
     console.warn(
         'Создай папку sounds и положи туда round-started.mp3'
     );
+
     console.warn('');
 
 }
@@ -107,12 +240,17 @@ if (!fs.existsSync(ROUND_AUDIO_FILE)) {
 const client = new Client({
 
     intents: [
+
         GatewayIntentBits.Guilds,
+
         GatewayIntentBits.GuildVoiceStates,
+
     ],
 
     partials: [
+
         Partials.Channel,
+
     ],
 
 });
@@ -142,6 +280,7 @@ let roundPlaying = false;
 const commands = [
 
     {
+
         name: 'voicepanel',
 
         description:
@@ -163,11 +302,13 @@ async function registerCommands() {
             version: '10',
         }).setToken(TOKEN);
 
+
     try {
 
         console.log(
             '⏳ Регистрация slash-команд...'
         );
+
 
         await rest.put(
 
@@ -180,14 +321,18 @@ async function registerCommands() {
             ),
 
             {
+
                 body: commands,
+
             }
 
         );
 
+
         console.log(
             '✅ Slash-команды зарегистрированы'
         );
+
 
     } catch (error) {
 
@@ -212,6 +357,7 @@ async function getGuild() {
             GUILD_ID
         );
 
+
     if (!guild) {
 
         throw new Error(
@@ -219,6 +365,7 @@ async function getGuild() {
         );
 
     }
+
 
     return guild;
 
@@ -234,10 +381,12 @@ async function getVoiceChannel() {
     const guild =
         await getGuild();
 
+
     const channel =
         await guild.channels.fetch(
             VOICE_CHANNEL_ID
         );
+
 
     if (!channel) {
 
@@ -246,6 +395,7 @@ async function getVoiceChannel() {
         );
 
     }
+
 
     if (
 
@@ -263,6 +413,7 @@ async function getVoiceChannel() {
 
     }
 
+
     return channel;
 
 }
@@ -277,10 +428,12 @@ async function getPanelChannel() {
     const guild =
         await getGuild();
 
+
     const channel =
         await guild.channels.fetch(
             PANEL_CHANNEL_ID
         );
+
 
     if (!channel) {
 
@@ -289,6 +442,7 @@ async function getPanelChannel() {
         );
 
     }
+
 
     if (
         channel.type !==
@@ -300,6 +454,7 @@ async function getPanelChannel() {
         );
 
     }
+
 
     return channel;
 
@@ -315,8 +470,11 @@ function hasModeratorPermission(
 ) {
 
     if (!member) {
+
         return false;
+
     }
+
 
     if (
         member.permissions.has(
@@ -327,6 +485,7 @@ function hasModeratorPermission(
         return true;
 
     }
+
 
     return member.roles.cache.has(
         MOD_ROLE_ID
@@ -353,6 +512,7 @@ function canBotMute(
 
     }
 
+
     if (
         botMember.id ===
         targetMember.id
@@ -361,6 +521,7 @@ function canBotMute(
         return false;
 
     }
+
 
     if (
         targetMember.guild.ownerId ===
@@ -371,6 +532,7 @@ function canBotMute(
 
     }
 
+
     if (
         targetMember.roles.highest.position >=
         botMember.roles.highest.position
@@ -379,6 +541,7 @@ function canBotMute(
         return false;
 
     }
+
 
     return true;
 
@@ -396,6 +559,7 @@ function createPanelEmbed(
 
     let description = '';
 
+
     if (
         members.length === 0
     ) {
@@ -409,6 +573,7 @@ function createPanelEmbed(
             `**Канал:** ${voiceChannel.name}\n` +
             `**Участников:** ${members.length}\n\n`;
 
+
         for (
             const member
             of members
@@ -417,10 +582,13 @@ function createPanelEmbed(
             const muted =
                 member.voice.serverMute;
 
+
             const deafened =
                 member.voice.serverDeaf;
 
+
             let status = '🟢';
+
 
             if (muted) {
 
@@ -432,12 +600,14 @@ function createPanelEmbed(
 
             }
 
+
             description +=
                 `${status} ${member} — **${member.displayName}**\n`;
 
         }
 
     }
+
 
     return new EmbedBuilder()
 
@@ -450,8 +620,10 @@ function createPanelEmbed(
         )
 
         .setFooter({
+
             text:
                 'Управление микрофонами и раундом'
+
         })
 
         .setTimestamp();
@@ -469,6 +641,7 @@ function createButtons(
 ) {
 
     const rows = [];
+
 
     const controlRow =
         new ActionRowBuilder()
@@ -491,6 +664,7 @@ function createButtons(
                         ButtonStyle.Danger
                     ),
 
+
                 new ButtonBuilder()
 
                     .setCustomId(
@@ -507,6 +681,7 @@ function createButtons(
                         ButtonStyle.Success
                     ),
 
+
                 new ButtonBuilder()
 
                     .setCustomId(
@@ -522,6 +697,7 @@ function createButtons(
                     .setStyle(
                         ButtonStyle.Primary
                     ),
+
 
                 new ButtonBuilder()
 
@@ -541,6 +717,7 @@ function createButtons(
 
             );
 
+
     rows.push(
         controlRow
     );
@@ -548,6 +725,7 @@ function createButtons(
 
     const start =
         page * 20;
+
 
     const pageMembers =
         members.slice(
@@ -565,6 +743,7 @@ function createButtons(
         const row =
             new ActionRowBuilder();
 
+
         const group =
             pageMembers.slice(
                 i,
@@ -579,6 +758,7 @@ function createButtons(
 
             const muted =
                 member.voice.serverMute;
+
 
             const button =
                 new ButtonBuilder()
@@ -607,17 +787,20 @@ function createButtons(
 
                     );
 
+
             row.addComponents(
                 button
             );
 
         }
 
+
         rows.push(
             row
         );
 
     }
+
 
     return rows;
 
@@ -636,8 +819,11 @@ async function findExistingPanels(
 
         const messages =
             await channel.messages.fetch({
+
                 limit: 100,
+
             });
+
 
         const panels =
             messages.filter(
@@ -654,14 +840,19 @@ async function findExistingPanels(
 
             );
 
+
         return [
             ...panels.values()
         ]
             .sort(
+
                 (a, b) =>
+
                     a.createdTimestamp -
                     b.createdTimestamp
+
             );
+
 
     } catch (error) {
 
@@ -669,6 +860,7 @@ async function findExistingPanels(
             '❌ Ошибка поиска панели:',
             error
         );
+
 
         return [];
 
@@ -687,6 +879,7 @@ async function updatePanel() {
 
         const voiceChannel =
             await getVoiceChannel();
+
 
         const panelChannel =
             await getPanelChannel();
@@ -727,11 +920,13 @@ async function updatePanel() {
                     members
                 );
 
+
             const components =
                 createButtons(
                     members,
                     0
                 );
+
 
             const message =
                 await panelChannel.send({
@@ -744,14 +939,18 @@ async function updatePanel() {
 
                 });
 
+
             panelMessageId =
                 message.id;
 
+
             extraPanelMessageIds = [];
+
 
             console.log(
                 '✅ Панель создана'
             );
+
 
             return;
 
@@ -760,6 +959,7 @@ async function updatePanel() {
 
         const mainPanel =
             panels[0];
+
 
         panelMessageId =
             mainPanel.id;
@@ -859,6 +1059,7 @@ async function updatePanel() {
                     panels[page].id
                 );
 
+
             } else {
 
                 const newMessage =
@@ -898,12 +1099,15 @@ async function updatePanel() {
                     await panels[i].delete();
 
                 } catch (error) {
+
                     // Игнорируем
+
                 }
 
             }
 
         }
+
 
     } catch (error) {
 
@@ -930,6 +1134,7 @@ async function toggleUserMute(
 
         const voiceChannel =
             await getVoiceChannel();
+
 
         const member =
             voiceChannel.members.get(
@@ -1071,11 +1276,13 @@ async function muteAll(
         const voiceChannel =
             await getVoiceChannel();
 
+
         const botMember =
             interaction.guild.members.me;
 
 
         let success = 0;
+
         let failed = 0;
 
 
@@ -1092,6 +1299,7 @@ async function muteAll(
             ) {
 
                 failed++;
+
                 continue;
 
             }
@@ -1200,11 +1408,13 @@ async function unmuteAll(
         const voiceChannel =
             await getVoiceChannel();
 
+
         const botMember =
             interaction.guild.members.me;
 
 
         let success = 0;
+
         let failed = 0;
 
 
@@ -1221,6 +1431,7 @@ async function unmuteAll(
             ) {
 
                 failed++;
+
                 continue;
 
             }
@@ -1325,8 +1536,7 @@ async function playRoundStarted(
 ) {
 
     // =================================================
-    // САМОЕ ВАЖНОЕ:
-    // СРАЗУ ПОДТВЕРЖДАЕМ КНОПКУ
+    // СРАЗУ ПОДТВЕРЖДАЕМ INTERACTION
     // =================================================
 
     try {
@@ -1371,7 +1581,6 @@ async function playRoundStarted(
         } catch (error) {
 
             console.error(
-                '❌ Ошибка ответа:',
                 error
             );
 
@@ -1412,18 +1621,10 @@ async function playRoundStarted(
     }
 
 
-    // =================================================
-    // НАЧИНАЕМ
-    // =================================================
-
     roundPlaying = true;
 
 
     try {
-
-        // =================================================
-        // ПОЛУЧАЕМ VOICE CHANNEL
-        // =================================================
 
         const voiceChannel =
             await getVoiceChannel();
@@ -1441,10 +1642,6 @@ async function playRoundStarted(
 
         }
 
-
-        // =================================================
-        // ПРОВЕРКА ПРАВ
-        // =================================================
 
         const permissions =
             voiceChannel.permissionsFor(
@@ -1479,10 +1676,6 @@ async function playRoundStarted(
         }
 
 
-        // =================================================
-        // ОБНОВЛЯЕМ ОТВЕТ
-        // =================================================
-
         await interaction.editReply({
 
             content:
@@ -1490,10 +1683,6 @@ async function playRoundStarted(
 
         });
 
-
-        // =================================================
-        // ПОДКЛЮЧАЕМСЯ К ВОЙСУ
-        // =================================================
 
         roundConnection =
             joinVoiceChannel({
@@ -1514,10 +1703,6 @@ async function playRoundStarted(
             });
 
 
-        // =================================================
-        // ЖДЁМ ГОТОВНОСТИ
-        // =================================================
-
         await entersState(
 
             roundConnection,
@@ -1533,10 +1718,6 @@ async function playRoundStarted(
             '🎙️ Бот подключился к войсу'
         );
 
-
-        // =================================================
-        // AUDIO PLAYER
-        // =================================================
 
         roundPlayer =
             createAudioPlayer({
@@ -1556,10 +1737,6 @@ async function playRoundStarted(
         );
 
 
-        // =================================================
-        // AUDIO RESOURCE
-        // =================================================
-
         const resource =
             createAudioResource(
 
@@ -1578,10 +1755,6 @@ async function playRoundStarted(
             );
 
 
-        // =================================================
-        // ГРОМКОСТЬ
-        // =================================================
-
         if (
             resource.volume
         ) {
@@ -1592,10 +1765,6 @@ async function playRoundStarted(
 
         }
 
-
-        // =================================================
-        // PLAYING
-        // =================================================
 
         roundPlayer.once(
 
@@ -1611,10 +1780,6 @@ async function playRoundStarted(
 
         );
 
-
-        // =================================================
-        // IDLE
-        // =================================================
 
         roundPlayer.once(
 
@@ -1659,10 +1824,6 @@ async function playRoundStarted(
 
         );
 
-
-        // =================================================
-        // ERROR
-        // =================================================
 
         roundPlayer.once(
 
@@ -1709,10 +1870,6 @@ async function playRoundStarted(
 
         );
 
-
-        // =================================================
-        // PLAY
-        // =================================================
 
         console.log(
             '▶️ Запускаем воспроизведение MP3...'
@@ -1878,13 +2035,14 @@ client.on(
 
                 }
 
+
                 return;
 
             }
 
 
             // =================================================
-            // ТОЛЬКО КНОПКИ
+            // КНОПКИ
             // =================================================
 
             if (
@@ -1919,7 +2077,7 @@ client.on(
 
 
             // =================================================
-            // РАУНД НАЧАЛСЯ
+            // РАУНД
             // =================================================
 
             if (
@@ -1955,7 +2113,7 @@ client.on(
 
 
             // =================================================
-            // РАЗМУТИТЬ ВСЕХ
+            // РАЗМУТ ВСЕХ
             // =================================================
 
             if (
@@ -2101,6 +2259,7 @@ client.on(
         const oldChannelId =
             oldState.channelId;
 
+
         const newChannelId =
             newState.channelId;
 
@@ -2185,6 +2344,10 @@ client.once(
 
         console.log(
             `🔊 Audio: ${ROUND_AUDIO_FILE}`
+        );
+
+        console.log(
+            `🌐 HTTP Port: ${PORT}`
         );
 
         console.log(
