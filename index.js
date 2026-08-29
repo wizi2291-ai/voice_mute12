@@ -706,7 +706,7 @@ function createButtons(
                     )
 
                     .setLabel(
-                        'Раунд начался'
+                        'Мут словили'
                     )
 
                     .setEmoji('🎙️')
