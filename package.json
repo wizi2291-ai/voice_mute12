@@ -1,16 +1,18 @@
 {
   "name": "discord-voice-mute-bot",
-  "version": "1.0.0",
-  "description": "Discord bot for voice channel mute management",
+  "version": "2.0.0",
+  "description": "Discord voice control bot",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.12.0"
   },
   "dependencies": {
-    "discord.js": "^14.22.1",
-    "dotenv": "^17.2.1"
+    "@discordjs/voice": "^0.19.2",
+    "discord.js": "^14.27.0",
+    "dotenv": "^17.4.2",
+    "ffmpeg-static": "^5.3.0"
   }
 }
